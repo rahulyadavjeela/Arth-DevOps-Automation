@@ -1,0 +1,21 @@
+---
+- name: Deploy Arth application
+  hosts: local
+  become: false
+
+  tasks:
+    - name: Build Docker image
+      command: docker build -t arth-devops-automation .
+      args:
+        chdir: "{{ playbook_dir }}/.."
+
+    - name: Start application container
+      command: docker run -d --name arth-api -p 5000:5000 --restart unless-stopped arth-devops-automation
+      register: container_result
+      failed_when:
+        - container_result.rc != 0
+        - "'already in use' not in container_result.stderr"
+
+    - name: Display deployment result
+      debug:
+        msg: "Arth API deployment task completed"
